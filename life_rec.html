@@ -117,6 +117,20 @@ svg{display:block}
 .row.flash .card{animation:flash 1.6s var(--ease)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:var(--shadow)}}
 
+/* day minimized to dots */
+.day.mini .row{display:none}
+.pill .chev{display:grid;place-items:center;color:var(--muted);transition:transform .3s var(--ease)}
+.day.mini .pill .chev{transform:rotate(-90deg)}
+.day.mini .pill{border-style:dashed}
+.dots{display:none;position:relative;flex-wrap:wrap;justify-content:center;gap:6px 4px;padding:4px 12px 18px}
+.day.mini .dots{display:flex}
+.dots::before{content:'';position:absolute;left:14px;right:14px;top:15px;height:2px;border-radius:2px;background:var(--line-strong);opacity:.6}
+.dot{position:relative;z-index:1;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--bg);cursor:pointer;display:grid;place-items:center;
+  animation:dotIn .4s var(--ease) both;animation-delay:calc(var(--i) * 25ms);transition:transform .2s var(--ease)}
+.dot:hover{transform:scale(1.35)}
+.dot svg{overflow:visible}
+.dot.live{animation:dotIn .4s var(--ease) both,pulse 2.2s 1s infinite}
+@keyframes dotIn{from{opacity:0;transform:scale(0) translateY(-12px)}}
 .ghost .node{border-style:dashed;color:var(--muted);background:var(--bg)}
 .ghost .card{background:transparent;box-shadow:none;border:1.5px dashed var(--line-strong);color:var(--muted);display:flex;align-items:center;gap:10px;margin-top:var(--pad)}
 .ghost .card:hover{border-color:var(--accent);color:var(--accent)}
@@ -483,6 +497,7 @@ function dayLabel(key,plain){
 /* ================= state ================= */
 let entries=[];
 const seen=new Set(), flips=new Set();
+const miniDays=new Set(JSON.parse(localStorage.getItem('lr-mini')||'[]'));
 const isLive=e=>e.dur>0&&Date.now()>=e.start&&Date.now()<e.start+e.dur*6e4;
 const isCol=id=>S.collapsed!==flips.has(id);
 const byId=id=>entries.find(e=>e.id===id);
@@ -551,7 +566,9 @@ function render(){
   if(!sorted.length)html=emptyHTML();
   else{
     let cur=null,list=[];
-    const flush=()=>{if(!cur)return;html+=`<section class="day" data-day="${cur}"><div class="day-head"><button class="pill" data-act="day" title="Свернуть / развернуть день">${dayLabel(cur)}<span class="cnt">${list.length}</span></button></div>${list.map(rowHTML).join('')}</section>`};
+    const flush=()=>{if(!cur)return;const mini=miniDays.has(cur);
+      html+=`<section class="day${mini?' mini':''}" data-day="${cur}"><div class="day-head"><button class="pill" data-act="day" title="${mini?'Развернуть день':'Свернуть день в точки'}">${dayLabel(cur)}<span class="cnt">${list.length}</span><span class="chev">${I('<path d="M6 9l6 6 6-6"/>',16,2.4)}</span></button></div>`
+        +(mini?`<div class="dots">${list.map(dotHTML).join('')}</div>`:list.map(rowHTML).join(''))+`</section>`};
     for(const e of sorted){const k=dayKey(e.start);if(k!==cur){flush();cur=k;list=[]}list.push(e)}
     flush();
   }
@@ -577,9 +594,26 @@ const scrollBottom=(smooth)=>window.scrollTo({top:document.documentElement.scrol
 function setCollapsedAll(v){S.collapsed=v;flips.clear();saveS();applySettings(false);
   $$('.row[data-id]').forEach(r=>r.classList.toggle('col',v))}
 function toggleRow(row){const id=row.dataset.id;flips.has(id)?flips.delete(id):flips.add(id);row.classList.toggle('col',isCol(id))}
-function toggleDay(sec){
-  const rows=$$('.row[data-id]',sec), anyOpen=rows.some(r=>!r.classList.contains('col'));
-  rows.forEach(r=>{const id=r.dataset.id;if(isCol(id)!==anyOpen){flips.has(id)?flips.delete(id):flips.add(id)}r.classList.toggle('col',anyOpen)});
+function toggleDay(sec,focusId){
+  const key=sec.dataset.day, pill=$('.pill',sec), top=pill.getBoundingClientRect().top;
+  if(miniDays.has(key)){miniDays.delete(key);entries.forEach(e=>{if(dayKey(e.start)===key)seen.delete(e.id)})}
+  else miniDays.add(key);
+  localStorage.setItem('lr-mini',JSON.stringify([...miniDays]));
+  render();
+  if(focusId)return requestAnimationFrame(()=>scrollToRow(focusId));
+  // keep the tapped date pill where it was on screen
+  const barH=$('.bar').offsetHeight, sec2=$(`.day[data-day="${key}"]`);
+  if(sec2&&top<=barH+12)window.scrollTo({top:sec2.getBoundingClientRect().top+scrollY-barH,behavior:'auto'});
+}
+function dotHTML(e,i){
+  const pal=palette(), hours=Math.ceil((e.dur||0)/60), r=8.5, C=2*Math.PI*r;
+  const m=e.dur?Math.min(e.dur,60):0, rot=-90+(S.arcFrom==='minute'?new Date(e.start).getMinutes()*6:0);
+  const fill=hours>1?pal[(Math.min(hours,S.maxRings)-1)%pal.length]:(isLive(e)?S.accent:'var(--line-strong)');
+  const tip=esc(fmtTime(e.start)+(e.dur?' · '+fmtDur(e.dur):'')+(e.text?' — '+e.text.slice(0,80):''));
+  return `<button class="dot${isLive(e)?' live':''}" data-act="dot" data-id="${e.id}" title="${tip}" style="--i:${i}"><svg width="22" height="22" viewBox="0 0 22 22">
+    <circle cx="11" cy="11" r="${r}" fill="none" stroke="var(--line)" stroke-width="2.5"/>
+    ${m?`<circle cx="11" cy="11" r="${r}" fill="none" stroke="${pal[0]}" stroke-width="2.5" stroke-dasharray="${(C*m/60).toFixed(2)} ${C.toFixed(2)}" transform="rotate(${rot} 11 11)"/>`:''}
+    <circle cx="11" cy="11" r="4" fill="${fill}"/></svg></button>`;
 }
 
 /* ================= timeline events ================= */
@@ -591,6 +625,7 @@ $('#tl').addEventListener('click',ev=>{
     case 'edit':openEditor(id);break;
     case 'new':openEditor();break;
     case 'day':toggleDay(t.closest('.day'));break;
+    case 'dot':toggleDay(t.closest('.day'),t.dataset.id);break;
     case 'img':ev.stopPropagation();openLB(id,+t.dataset.i);break;
     case 'doc':ev.stopPropagation();openDoc(byId(id).att[+t.dataset.i]);break;
     case 'demo':addDemo();break;
@@ -804,7 +839,7 @@ function settingsHTML(){
     </div>
     <p class="hint">Данные хранятся только в этом браузере. Импорт позволяет <b>дописать</b> записи из файла к уже открытым (без дублей) или заменить их.</p></div>
     <div class="sgroup"><h4>О приложении</h4><div class="about">
-      Нажатие на <b>кружок</b> сворачивает/разворачивает запись, на <b>плашку дня</b> — весь день, на <b>карточку</b> — открывает редактирование.<br>
+      Нажатие на <b>кружок</b> сворачивает/разворачивает запись, на <b>плашку дня</b> — сворачивает день в строку точек (тап по точке раскроет день на этой записи), на <b>карточку</b> — открывает редактирование.<br>
       Клавиши: <kbd>N</kbd> новая запись · <kbd>C</kbd> свернуть всё · <kbd>,</kbd> настройки · <kbd>Ctrl/⌘ + Enter</kbd> сохранить · <kbd>Esc</kbd> закрыть.<br>
       <a href="#" data-do="reset" style="color:var(--muted)">Сбросить настройки</a></div></div>`;
   return h;
