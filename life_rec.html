@@ -117,6 +117,45 @@ svg{display:block}
 .row.flash .card{animation:flash 1.6s var(--ease)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:var(--shadow)}}
 
+.stop{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 9px;border-radius:14px;border:0;background:#ef4444;color:#fff;font-size:.76rem;font-weight:700;cursor:pointer;transition:filter .2s,transform .15s}
+.stop:hover{filter:brightness(1.1)}
+.stop:active{transform:scale(.94)}
+.card .stop{margin-left:auto}
+.startbtn{height:30px;padding:0 12px;border-radius:15px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:.8rem;font-weight:700;cursor:pointer;margin-left:auto;transition:all .2s}
+.startbtn:hover{background:var(--accent);color:#fff}
+.startbtn+.kbd{margin-left:0}
+.runbar{position:fixed;z-index:26;left:50%;bottom:calc(22px + var(--sab));transform:translate(-50%,30px);opacity:0;pointer-events:none;max-width:min(520px,calc(100vw - 110px));
+  display:flex;align-items:center;gap:10px;height:50px;padding:0 7px 0 14px;border-radius:25px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:0 10px 30px rgba(0,0,0,.18);transition:all .35s var(--ease)}
+.runbar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+@media (max-width:759px){.runbar{left:14px;transform:translateY(30px);max-width:calc(100vw - 110px)}.runbar.show{transform:none}}
+.rdot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.rtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;cursor:pointer;min-width:0}
+.runbar b{font-variant-numeric:tabular-nums;font-size:.95rem;flex:none}
+.rmore{font-size:.72rem;font-weight:700;color:var(--muted);cursor:pointer;flex:none}
+.runbar .stop{height:36px;border-radius:18px;flex:none}
+body.running .tobottom{bottom:calc(84px + var(--sab))}
+.tag{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 8px;border-radius:12px;border:1.5px solid transparent;cursor:pointer;flex:none;
+  font-size:.74rem;font-weight:700;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--text));transition:all .2s var(--ease)}
+.tag::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c);transition:background .2s}
+.tag:hover{border-color:var(--c)}
+.tag.on{background:var(--c);color:#fff}
+.tag.on::before{background:#fff}
+.tag.all::before{display:none}
+.tag.all{padding:0 12px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.filter{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none;animation:enter .4s var(--ease)}
+.filter::-webkit-scrollbar{display:none}
+.filter .tag{height:32px;font-size:.82rem;padding:0 13px 0 11px}
+.tagpick .tag{height:34px;font-size:.84rem;padding:0 13px 0 11px;opacity:.6}
+.tagpick .tag.on{opacity:1}
+.node.tagged{border-color:var(--tc)}
+.taglist{padding:4px 0}
+.tagrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tcol{position:relative;width:28px;height:28px;border-radius:50%;flex:none;cursor:pointer;box-shadow:0 0 0 1px var(--line-strong)}
+.tcol input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.tagrow .inp{flex:1;min-height:38px;padding:6px 10px}
+.tagrow small{color:var(--muted);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
 /* day minimized to dots */
 .day.mini .row{display:none}
 .pill .chev{display:grid;place-items:center;color:var(--muted);transition:transform .3s var(--ease)}
@@ -314,12 +353,18 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
       <div class="field">
         <span class="lbl">Продолжительность</span>
         <div class="chips" id="fDurChips"></div>
+        <div class="hint" id="fOpenHint" style="display:none">Время будет считаться, пока вы не нажмёте «Завершить» на карточке или в панели внизу.</div>
         <div class="hm"><input class="inp" type="number" id="fH" min="0" max="99" inputmode="numeric"><span>ч</span><input class="inp" type="number" id="fM" min="0" max="59" step="5" inputmode="numeric"><span>мин</span></div>
       </div>
 
       <div class="field">
         <span class="lbl">Что происходит</span>
         <textarea class="inp" id="fText" placeholder="Опишите событие…"></textarea>
+      </div>
+
+      <div class="field" id="fTagsField">
+        <span class="lbl">Тэги</span>
+        <div class="chips tagpick" id="fTags"></div>
       </div>
 
       <div class="field">
@@ -355,6 +400,7 @@ textarea.inp{resize:vertical;min-height:110px;line-height:1.45}
 </div>
 
 <div class="lb" id="lb"><img id="lbImg" alt=""><button class="icon-btn x" id="lbX"></button><button class="icon-btn pv" id="lbP"></button><button class="icon-btn nx" id="lbN"></button><div class="cap" id="lbCap"></div></div>
+<div class="runbar" id="runbar"></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
@@ -406,7 +452,8 @@ const save=p=>p.catch(err=>{console.error(err);toast('Ошибка сохран�
 /* ================= settings ================= */
 const DEF={theme:'auto',accent:'#6366f1',palette:'vivid',font:'system',timeFont:'same',fontScale:100,density:'normal',cardStyle:'card',anim:true,
   nodePos:'top',side:'left',nodeSize:'m',arcFrom:'minute',maxRings:4,separators:true,showEnd:true,showDur:true,
-  timeFmt:'24',dateFmt:'short',relDays:true,defMode:'start',defDur:30,compress:true,confirmDel:true,collapsed:false};
+  timeFmt:'24',dateFmt:'short',relDays:true,defMode:'start',defDur:30,compress:true,confirmDel:true,collapsed:false,
+  tagsOn:true,tagNode:true,tags:[{id:'work',name:'Работа',color:'#3b82f6'},{id:'rest',name:'Отдых',color:'#10b981'},{id:'sport',name:'Спорт',color:'#f97316'}]};
 let S=Object.assign({},DEF,JSON.parse(localStorage.getItem('lr-settings')||'{}'));
 const saveS=()=>localStorage.setItem('lr-settings',JSON.stringify(S));
 
@@ -498,9 +545,19 @@ function dayLabel(key,plain){
 let entries=[];
 const seen=new Set(), flips=new Set();
 const miniDays=new Set(JSON.parse(localStorage.getItem('lr-mini')||'[]'));
-const isLive=e=>e.dur>0&&Date.now()>=e.start&&Date.now()<e.start+e.dur*6e4;
+const isLive=e=>e.open?Date.now()>=e.start:(e.dur>0&&Date.now()>=e.start&&Date.now()<e.start+e.dur*6e4);
+const elapsedMin=e=>Math.max(0,Math.floor((Date.now()-e.start)/6e4));
+/* open (running) event → view with live duration */
+const V=e=>e.open?{...e,dur:elapsedMin(e)}:e;
+const fmtClock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);return `${h}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`};
 const isCol=id=>S.collapsed!==flips.has(id);
 const byId=id=>entries.find(e=>e.id===id);
+const tagById=id=>S.tags.find(t=>t.id===id);
+const entryTags=e=>S.tagsOn?(e.tags||[]).map(tagById).filter(Boolean):[];
+const TAG_COLORS=['#3b82f6','#10b981','#f97316','#a855f7','#ec4899','#eab308','#14b8a6','#ef4444','#64748b','#84cc16'];
+const nextTagColor=()=>TAG_COLORS.find(c=>!S.tags.some(t=>t.color===c))||TAG_COLORS[S.tags.length%TAG_COLORS.length];
+const tagChip=(t,act,on)=>`<button class="tag${on?' on':''}" data-act="${act}" data-tag="${t.id}" style="--c:${t.color}">${esc(t.name)}</button>`;
+let filterTag=null;
 
 /* ================= rendering ================= */
 function arcsSVG(e,anim){
@@ -522,16 +579,24 @@ function arcsSVG(e,anim){
 }
 const ringsN=e=>e.dur?Math.min(Math.ceil(e.dur/60),S.maxRings):0;
 function nodeHTML(e,anim,tag='button'){
-  const t=tParts(e.start), over=e.dur&&Math.ceil(e.dur/60)>S.maxRings;
+  e=V(e);const t=tParts(e.start), over=e.dur&&Math.ceil(e.dur/60)>S.maxRings;
   const tip=esc(fmtTime(e.start)+(e.dur?' · '+fmtDur(e.dur):'')+(e.text?' — '+e.text.slice(0,80):''));
-  return `<${tag} class="node${isLive(e)?' live':''}" data-act="node" title="${tip}" style="--ext:${extOf(ringsN(e))}px">${arcsSVG(e,anim)}<span class="t">${t.hm}${t.ap?`<span class="ap">${t.ap}</span>`:''}</span>${over?`<span class="more">${fmtDurS(e.dur)}</span>`:''}</${tag}>`;
+  return `<${tag} class="node${isLive(e)?' live':''}${S.tagNode&&entryTags(e)[0]?' tagged':''}" data-act="node" title="${tip}" style="--ext:${extOf(ringsN(e))}px${S.tagNode&&entryTags(e)[0]?';--tc:'+entryTags(e)[0].color:''}">${arcsSVG(e,anim)}<span class="t">${t.hm}${t.ap?`<span class="ap">${t.ap}</span>`:''}</span>${over?`<span class="more">${fmtDurS(e.dur)}</span>`:''}</${tag}>`;
 }
 function rowHTML(e){
+  e=V(e);
   const anim=S.anim&&!seen.has(e.id), now=Date.now(), end=e.start+e.dur*6e4;
-  let meta=`<span class="tm">${fmtTime(e.start)}${S.showEnd&&e.dur?' – '+fmtTime(end)+(dayKey(end)!==dayKey(e.start)?' <sup>+1</sup>':''):''}</span>`;
+  let meta;
+  if(e.open){
+    meta=`<span class="tm">${fmtTime(e.start)} – …</span>`;
+    meta+=e.start>now?`<span class="chip plan">старт в ${fmtTime(e.start)}</span>`:`<span class="chip live">⏱ <span data-since="${e.start}">${fmtClock(now-e.start)}</span></span>`;
+    meta+=`<button class="stop" data-act="stop">${I('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',14)}Завершить</button>`;
+  }else{
+  meta=`<span class="tm">${fmtTime(e.start)}${S.showEnd&&e.dur?' – '+fmtTime(end)+(dayKey(end)!==dayKey(e.start)?' <sup>+1</sup>':''):''}</span>`;
   if(S.showDur&&e.dur)meta+=`<span class="chip">${fmtDur(e.dur)}</span>`;
-  if(isLive(e))meta+=`<span class="chip live">идёт · осталось ${fmtDur(Math.ceil((end-now)/6e4))||'&lt;1 мин'}</span>`;
-  else if(e.start>now)meta+=`<span class="chip plan">запланировано</span>`;
+  }
+  if(!e.open&&isLive(e))meta+=`<span class="chip live">идёт · осталось ${fmtDur(Math.ceil((end-now)/6e4))||'&lt;1 мин'}</span>`;
+  else if(!e.open&&e.start>now)meta+=`<span class="chip plan">запланировано</span>`;
   const att=e.att||[];
   let atts='';
   if(att.length){
@@ -543,13 +608,13 @@ function rowHTML(e){
     <div class="rail">${nodeHTML(e,anim)}</div>
     <div class="body"><div class="body-in"><article class="card" data-act="edit">
       <div class="meta">${meta}</div>
-      <div class="text${e.text?'':' empty'}">${e.text?esc(e.text):'Без описания'}</div>${atts}
+      <div class="text${e.text?'':' empty'}">${e.text?esc(e.text):'Без описания'}</div>${entryTags(e).length?`<div class="tags">${entryTags(e).map(t=>tagChip(t,'tag',filterTag===t.id)).join('')}</div>`:''}${atts}
     </article></div></div></div>`;
 }
 function ghostHTML(){
   const t=tParts(Date.now());
   return `<div class="row ghost" data-act="new"><div class="rail"><div class="node" id="ghostNode"><span class="t">${t.hm}${t.ap?`<span class="ap">${t.ap}</span>`:''}</span></div></div>
-    <div class="body"><div class="body-in"><div class="card">${IC.plusS}<span>Нажмите, чтобы записать событие</span><span class="kbd">N</span></div></div></div></div>`;
+    <div class="body"><div class="body-in"><div class="card">${IC.plusS}<span>Нажмите, чтобы записать событие</span><button class="startbtn" data-act="start" title="Начать событие с отсчётом времени (S)">▶ Старт</button><span class="kbd">N</span></div></div></div></div>`;
 }
 function emptyHTML(){
   return `<div class="empty">
@@ -561,9 +626,13 @@ function emptyHTML(){
 }
 function render(){
   const tl=$('#tl');
-  const sorted=[...entries].sort((a,b)=>a.start-b.start||a.created-b.created);
+  if(filterTag&&(!S.tagsOn||!tagById(filterTag)))filterTag=null;
+  const sorted=entries.filter(e=>!filterTag||(e.tags||[]).includes(filterTag)).sort((a,b)=>a.start-b.start||a.created-b.created);
   let html='';
-  if(!sorted.length)html=emptyHTML();
+  if(S.tagsOn&&S.tags.length&&entries.length)
+    html+=`<div class="filter"><button class="tag all${filterTag?'':' on'}" data-act="filter" data-tag="" style="--c:var(--muted)">Все</button>${S.tags.map(t=>tagChip(t,'filter',filterTag===t.id)).join('')}</div>`;
+  if(!entries.length)html=emptyHTML();
+  else if(!sorted.length)html+=`<div class="empty"><p>Нет записей с тэгом «${esc(tagById(filterTag).name)}»</p></div>`;
   else{
     let cur=null,list=[];
     const flush=()=>{if(!cur)return;const mini=miniDays.has(cur);
@@ -576,6 +645,7 @@ function render(){
   tl.innerHTML=html;
   sorted.forEach(e=>seen.add(e.id));
   const n=entries.length;
+  updateRunbar();
   $('#count').textContent=n?`${n} ${plural(n,'запись','записи','записей')}`:'нет записей';
 }
 function refreshRow(id){
@@ -606,9 +676,10 @@ function toggleDay(sec,focusId){
   if(sec2&&top<=barH+12)window.scrollTo({top:sec2.getBoundingClientRect().top+scrollY-barH,behavior:'auto'});
 }
 function dotHTML(e,i){
-  const pal=palette(), hours=Math.ceil((e.dur||0)/60), r=8.5, C=2*Math.PI*r;
+  e=V(e);const pal=palette(), hours=Math.ceil((e.dur||0)/60), r=8.5, C=2*Math.PI*r;
   const m=e.dur?Math.min(e.dur,60):0, rot=-90+(S.arcFrom==='minute'?new Date(e.start).getMinutes()*6:0);
-  const fill=hours>1?pal[(Math.min(hours,S.maxRings)-1)%pal.length]:(isLive(e)?S.accent:'var(--line-strong)');
+  const tg=entryTags(e)[0];
+  const fill=tg?tg.color:hours>1?pal[(Math.min(hours,S.maxRings)-1)%pal.length]:(isLive(e)?S.accent:'var(--line-strong)');
   const tip=esc(fmtTime(e.start)+(e.dur?' · '+fmtDur(e.dur):'')+(e.text?' — '+e.text.slice(0,80):''));
   return `<button class="dot${isLive(e)?' live':''}" data-act="dot" data-id="${e.id}" title="${tip}" style="--i:${i}"><svg width="22" height="22" viewBox="0 0 22 22">
     <circle cx="11" cy="11" r="${r}" fill="none" stroke="var(--line)" stroke-width="2.5"/>
@@ -622,6 +693,8 @@ $('#tl').addEventListener('click',ev=>{
   const row=t.closest('.row'), id=row&&row.dataset.id;
   switch(t.dataset.act){
     case 'node':if(id)toggleRow(row);else openEditor();break;
+    case 'stop':ev.stopPropagation();stopEvent(id);break;
+    case 'start':ev.stopPropagation();openEditor(null,{open:true});break;
     case 'edit':openEditor(id);break;
     case 'new':openEditor();break;
     case 'day':toggleDay(t.closest('.day'));break;
@@ -629,6 +702,8 @@ $('#tl').addEventListener('click',ev=>{
     case 'img':ev.stopPropagation();openLB(id,+t.dataset.i);break;
     case 'doc':ev.stopPropagation();openDoc(byId(id).att[+t.dataset.i]);break;
     case 'demo':addDemo();break;
+    case 'tag':case 'filter':ev.stopPropagation();filterTag=(t.dataset.tag&&filterTag!==t.dataset.tag)?t.dataset.tag:null;render();
+      if(filterTag)toast(`Фильтр: ${tagById(filterTag).name}`,'Сбросить',()=>{filterTag=null;render();scrollBottom()});scrollBottom();break;
   }
 });
 function openDoc(a){
@@ -667,18 +742,23 @@ function toast(msg,act,fn,ms=3200){
 }
 
 /* ================= editor ================= */
-const DUR_PRESETS=[[0,'—'],[5,'5 мин'],[15,'15 мин'],[30,'30 мин'],[45,'45 мин'],[60,'1 ч'],[90,'1,5 ч'],[120,'2 ч'],[180,'3 ч'],[240,'4 ч'],[480,'8 ч']];
+const DUR_PRESETS=[[0,'—'],[5,'5 мин'],[15,'15 мин'],[30,'30 мин'],[45,'45 мин'],[60,'1 ч'],[90,'1,5 ч'],[120,'2 ч'],[180,'3 ч'],[240,'4 ч'],[480,'8 ч'],[-1,'⏱ До остановки']];
 let ed=null;
 function toInputs(ms){const d=new Date(ms);$('#fDate').value=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;$('#fTime').value=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
 function fromInputs(){const [y,m,d]=($('#fDate').value||dayKey(Date.now())).split('-').map(Number);const [h,mi]=($('#fTime').value||'00:00').split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()}
 const edStart=()=>{const t=fromInputs();return ed.mode==='past'?t-ed.dur*6e4:t};
-function openEditor(id){
+function openEditor(id,opts){
   const e=id?byId(id):null;
-  ed={id:e?e.id:null,mode:e?(e.mode||'start'):S.defMode,dur:e?e.dur:S.defDur,att:e?(e.att||[]).map(a=>({...a})):[]};
+  const dd=e?e.dur:(S.defDur<0?0:S.defDur);
+  ed={id:e?e.id:null,mode:e?(e.mode||'start'):S.defMode,dur:dd,open:e?!!e.open:S.defDur<0,att:e?(e.att||[]).map(a=>({...a})):[]};
+  if(opts&&opts.open){ed.open=true;ed.mode='start';ed.dur=0}
+  if(ed.open)ed.mode='start';
   const base=e?(ed.mode==='past'?e.start+e.dur*6e4:e.start):Date.now();
   toInputs(base);
   $('#fText').value=e?e.text:'';
-  $('#edTitle').textContent=e?'Редактирование':'Новая запись';
+  ed.tags=e?[...(e.tags||[])]:(filterTag?[filterTag]:[]);
+  $('#fTagsField').style.display=S.tagsOn?'':'none';renderTagPick();
+  $('#edTitle').textContent=e?'Редактирование':(ed.open?'Начать событие':'Новая запись');
   $('#fDel').style.display=e?'':'none';
   syncEd();renderAtts();
   openOv('ovEd');
@@ -687,7 +767,15 @@ function openEditor(id){
 function syncEd(){
   $$('#fMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.mode));
   $('#fModeHint').textContent=ed.mode==='past'?'Указанное время — когда событие закончилось. Начало рассчитается автоматически.':'Указанное время — начало события.';
-  $$('#fDurChips .cbtn').forEach(b=>b.classList.toggle('on',+b.dataset.v===ed.dur));
+  $$('#fDurChips .cbtn').forEach(b=>b.classList.toggle('on',ed.open?b.dataset.v==='-1':+b.dataset.v===ed.dur));
+  $('.hm').style.display=ed.open?'none':'';
+  $('#fOpenHint').style.display=ed.open?'':'none';
+  $('#fSave').textContent=ed.open&&!ed.id?'▶ Начать':'Сохранить';
+  if(ed.open){const st=fromInputs();
+    $('#pvNode').innerHTML=nodeHTML({start:st,dur:0,open:true,text:''},false,'div');
+    $('#pvRange').textContent=fmtTime(st)+' → …';
+    $('#pvInfo').textContent=dayLabel(dayKey(st),true)+' · идёт, пока не нажмёте «Завершить»';
+    return}
   if(document.activeElement!==$('#fH'))$('#fH').value=Math.floor(ed.dur/60);
   if(document.activeElement!==$('#fM'))$('#fM').value=ed.dur%60;
   const st=edStart(), en=st+ed.dur*6e4;
@@ -698,9 +786,10 @@ function syncEd(){
   $('#pvInfo').textContent=parts.join(' · ');
 }
 $('#fDurChips').innerHTML=DUR_PRESETS.map(([v,t])=>`<button class="cbtn" data-v="${v}">${t}</button>`).join('');
-$('#fDurChips').onclick=e=>{const b=e.target.closest('.cbtn');if(!b)return;ed.dur=+b.dataset.v;syncEd()};
+$('#fDurChips').onclick=e=>{const b=e.target.closest('.cbtn');if(!b)return;const v=+b.dataset.v;
+  if(v<0){const st=edStart();ed.open=true;ed.mode='start';ed.dur=0;toInputs(st)}else{ed.open=false;ed.dur=v}syncEd()};
 $('#fMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  const st=edStart();ed.mode=b.dataset.v;toInputs(ed.mode==='past'?st+ed.dur*6e4:st);syncEd()};
+  const st=edStart();ed.mode=b.dataset.v;if(ed.mode==='past'&&ed.open){ed.open=false;ed.dur=Math.max(0,Math.floor((Date.now()-st)/6e4))}toInputs(ed.mode==='past'?st+ed.dur*6e4:st);syncEd()};
 ['fH','fM'].forEach(k=>$('#'+k).addEventListener('input',()=>{const h=Math.max(0,Math.min(99,+$('#fH').value||0)),m=Math.max(0,Math.min(59,+$('#fM').value||0));ed.dur=h*60+m;syncEd()}));
 ['fDate','fTime'].forEach(k=>$('#'+k).addEventListener('input',syncEd));
 $('#fNow').onclick=()=>{toInputs(Date.now());syncEd()};
@@ -743,7 +832,7 @@ $('#fFile').onchange=async e=>{
 async function saveEditor(){
   const now=Date.now(), start=edStart();
   let e=ed.id?byId(ed.id):null;
-  const data={start,dur:ed.dur,mode:ed.mode,text:$('#fText').value.trim(),att:ed.att,updated:now};
+  const data={tags:S.tagsOn?ed.tags.filter(tagById):(e?e.tags||[]:[]),start,dur:ed.open?0:ed.dur,open:ed.open,mode:ed.mode,text:$('#fText').value.trim(),att:ed.att,updated:now};
   if(e)Object.assign(e,data);else{e={id:uid(),created:now,...data};entries.push(e)}
   seen.delete(e.id);
   closeOv('ovEd');render();
@@ -759,6 +848,53 @@ $('#fDel').onclick=async()=>{
   await save(DB.del(e.id));
   toast('Запись удалена','Вернуть',async()=>{entries.push(e);seen.delete(e.id);render();scrollToRow(e.id);await save(DB.put(e))});
 };
+
+function renderTagPick(){
+  $('#fTags').innerHTML=S.tags.map(t=>tagChip(t,'pick',ed.tags.includes(t.id))).join('')+`<button class="cbtn" data-act="newtag">+ Тэг</button>`;
+}
+$('#fTags').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='pick'){const id=b.dataset.tag,i=ed.tags.indexOf(id);i>-1?ed.tags.splice(i,1):ed.tags.push(id);b.classList.toggle('on',i<0);return}
+  if(b.dataset.act==='newtag'){
+    const inp=document.createElement('input');inp.className='inp';inp.placeholder='Название тэга';inp.maxLength=24;inp.style.cssText='width:150px;min-height:34px;padding:4px 10px';
+    b.replaceWith(inp);inp.focus();
+    let done=false;const fin=()=>{if(done)return;done=true;const name=inp.value.trim();
+      if(name){let t=S.tags.find(x=>x.name.toLowerCase()===name.toLowerCase());
+        if(!t){t={id:uid(),name,color:nextTagColor()};S.tags.push(t);saveS()}
+        if(!ed.tags.includes(t.id))ed.tags.push(t.id)}
+      renderTagPick()};
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fin()}if(ev.key==='Escape'){ev.stopPropagation();inp.value='';fin()}});
+    inp.addEventListener('blur',fin);
+  }
+});
+
+/* ================= running events ================= */
+async function stopEvent(id){
+  const e=byId(id);if(!e||!e.open)return;
+  const prev={...e};
+  e.open=false;e.dur=Math.max(1,Math.round((Date.now()-e.start)/6e4));e.updated=Date.now();
+  seen.delete(e.id);render();updateRunbar();
+  await save(DB.put(e));
+  toast(`Завершено · ${fmtDur(e.dur)}`,'Отменить',async()=>{Object.assign(e,prev);render();updateRunbar();await save(DB.put(e))});
+}
+function updateRunbar(){
+  const now=Date.now(), run=entries.filter(e=>e.open&&e.start<=now).sort((a,b)=>b.start-a.start), bar=$('#runbar');
+  document.body.classList.toggle('running',run.length>0);
+  if(!run.length){bar.classList.remove('show');return}
+  const e=run[0];
+  if(bar.dataset.id!==e.id||bar.dataset.n!=run.length){bar.dataset.id=e.id;bar.dataset.n=run.length;
+    bar.innerHTML=`<span class="rdot"></span><span class="rtxt" data-act="goto">${esc(e.text||'Без описания')}</span><b data-since="${e.start}">${fmtClock(now-e.start)}</b>${run.length>1?`<span class="rmore" data-act="goto">+${run.length-1}</span>`:''}<button class="stop" data-act="stop">${I('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',14)}Завершить</button>`}
+  bar.classList.add('show');
+}
+$('#runbar').addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-act]');if(!t)return;const id=$('#runbar').dataset.id;
+  if(t.dataset.act==='stop')return stopEvent(id);
+  const e=byId(id),k=dayKey(e.start);
+  if(miniDays.has(k)){miniDays.delete(k);localStorage.setItem('lr-mini',JSON.stringify([...miniDays]));render()}
+  if(isCol(id)){flips.has(id)?flips.delete(id):flips.add(id);const r=$(`.row[data-id="${id}"]`);r&&r.classList.remove('col')}
+  scrollToRow(id);
+});
+setInterval(()=>{const now=Date.now();$$('[data-since]').forEach(el=>el.textContent=fmtClock(now-(+el.dataset.since)))},1000);
 
 /* ================= lightbox ================= */
 let lb=null;
@@ -801,6 +937,11 @@ const SCHEMA=[
     {t:'sel',k:'dateFmt',l:'Дата в плашке дня',o:()=>{const s=S.dateFmt,r=S.relDays;S.relDays=false;const k=dayKey(Date.now());const o=['short','long','numeric','dm'].map(v=>{S.dateFmt=v;return [v,dayLabel(k,true)]});S.dateFmt=s;S.relDays=r;return o}},
     {t:'sw',k:'relDays',l:'«Сегодня», «Вчера», «Завтра»'},
   ]],
+  ['Тэги',[
+    {t:'sw',k:'tagsOn',l:'Использовать тэги',h:'Выбор тэгов в записи, метки на карточках и фильтр'},
+    {t:'sw',k:'tagNode',l:'Цвет тэга на кружке',h:'Обводка кружка цветом первого тэга'},
+    {t:'tags'},
+  ]],
   ['Новые записи',[
     {t:'seg',k:'defMode',l:'Режим по умолчанию',o:[['start','Начинается'],['past','Уже прошло']]},
     {t:'sel',k:'defDur',l:'Продолжительность по умолчанию',o:()=>DUR_PRESETS.map(([v,t])=>[v,v?t:'Без длительности']),num:true},
@@ -813,6 +954,7 @@ function settingsHTML(){
   for(const [title,items] of SCHEMA){
     h+=`<div class="sgroup"><h4>${title}</h4>`;
     for(const it of items){
+      if(it.t==='tags'){h+=tagsSetHTML();continue}
       const lab=`<div class="sl">${it.l}${it.h?`<small>${it.h}</small>`:''}</div>`;
       let c='';
       if(it.t==='seg')c=`<div class="seg" data-k="${it.k}">${it.o.map(([v,t])=>`<button data-v="${v}" class="${S[it.k]==v?'on':''}">${t}</button>`).join('')}</div>`;
@@ -839,11 +981,26 @@ function settingsHTML(){
     </div>
     <p class="hint">Данные хранятся только в этом браузере. Импорт позволяет <b>дописать</b> записи из файла к уже открытым (без дублей) или заменить их.</p></div>
     <div class="sgroup"><h4>О приложении</h4><div class="about">
-      Нажатие на <b>кружок</b> сворачивает/разворачивает запись, на <b>плашку дня</b> — сворачивает день в строку точек (тап по точке раскроет день на этой записи), на <b>карточку</b> — открывает редактирование.<br>
-      Клавиши: <kbd>N</kbd> новая запись · <kbd>C</kbd> свернуть всё · <kbd>,</kbd> настройки · <kbd>Ctrl/⌘ + Enter</kbd> сохранить · <kbd>Esc</kbd> закрыть.<br>
+      Нажатие на <b>кружок</b> сворачивает/разворачивает запись, на <b>плашку дня</b> — сворачивает день в строку точек (тап по точке раскроет день на этой записи), на <b>карточку</b> — открывает редактирование, на <b>тэг</b> — фильтрует ленту по нему.<br>
+      Клавиши: <kbd>N</kbd> новая запись · <kbd>S</kbd> начать событие с таймером · <kbd>C</kbd> свернуть всё · <kbd>,</kbd> настройки · <kbd>Ctrl/⌘ + Enter</kbd> сохранить · <kbd>Esc</kbd> закрыть.<br>
       <a href="#" data-do="reset" style="color:var(--muted)">Сбросить настройки</a></div></div>`;
   return h;
 }
+function tagsSetHTML(){
+  const tot={};entries.forEach(e=>(e.tags||[]).forEach(id=>tot[id]=(tot[id]||0)+V(e).dur));
+  return `<div class="taglist">${S.tags.map(t=>`<div class="tagrow"><label class="tcol" style="background:${t.color}"><input type="color" data-tc="${t.id}" value="${t.color}"></label>
+    <input class="inp" data-tn="${t.id}" value="${esc(t.name)}" maxlength="24"><small>${tot[t.id]?fmtDurS(tot[t.id]):'—'}</small>
+    <button class="icon-btn" data-do="tagdel" data-id="${t.id}" title="Удалить тэг">${IC.trash}</button></div>`).join('')}
+    <button class="btn ghost sm" data-do="tagadd" style="margin-top:10px">+ Добавить тэг</button></div>`;
+}
+let tagRT;
+$('#setBody').addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.tc){const t=tagById(el.dataset.tc);t.color=el.value;el.parentElement.style.background=el.value}
+  else if(el.dataset.tn){const t=tagById(el.dataset.tn);t.name=el.value.trim()||t.name}
+  else return;
+  saveS();clearTimeout(tagRT);tagRT=setTimeout(render,200);
+});
 function openSettings(){$('#setBody').innerHTML=settingsHTML();openOv('ovSet')}
 function setS(k,v){S[k]=v;saveS();applySettings()}
 $('#setBody').addEventListener('click',async e=>{
@@ -863,7 +1020,16 @@ $('#setBody').addEventListener('click',async e=>{
     if(await ask('Удалить все записи?',`Будет удалено ${entries.length} ${plural(entries.length,'запись','записи','записей')} вместе с вложениями. Отменить это нельзя — при необходимости сначала сделайте экспорт.`,[{v:0,t:'Отмена',grow:true},{v:1,t:'Удалить всё',cls:'pri',grow:true}])===1){
       entries=[];await save(DB.clear());render();openSettings();toast('Все записи удалены')}
   }
-  else if(a==='reset'){S={...DEF};saveS();applySettings();openSettings();toast('Настройки сброшены')}
+  else if(a==='tagadd'){S.tags.push({id:uid(),name:'Новый тэг',color:nextTagColor()});saveS();render();refreshSettingsLater();
+    setTimeout(()=>{const l=$$('[data-tn]');const i=l[l.length-1];if(i){i.focus();i.select()}},220)}
+  else if(a==='tagdel'){
+    const t=tagById(d.dataset.id);if(!t)return;const used=entries.filter(e=>(e.tags||[]).includes(t.id));
+    if(used.length&&await ask(`Удалить тэг «${t.name}»?`,`Он стоит у ${used.length} ${plural(used.length,'записи','записей','записей')}. Сами записи останутся, тэг будет снят.`,[{v:0,t:'Отмена',grow:true},{v:1,t:'Удалить',cls:'pri',grow:true}])!==1)return;
+    S.tags=S.tags.filter(x=>x.id!==t.id);saveS();
+    used.forEach(e=>{e.tags=e.tags.filter(x=>x!==t.id)});if(used.length)await save(DB.putMany(used));
+    render();refreshSettingsLater();
+  }
+  else if(a==='reset'){S={...DEF,tags:S.tags};saveS();applySettings();openSettings();toast('Настройки сброшены')}
 });
 let rsT;function refreshSettingsLater(){clearTimeout(rsT);rsT=setTimeout(()=>{const b=$('#setBody'),y=b.scrollTop;b.innerHTML=settingsHTML();b.scrollTop=y},150)}
 $('#setBody').addEventListener('input',e=>{
@@ -891,13 +1057,15 @@ function exportMD(){
   let md='# Life Recorder\n';let cur='';
   for(const e of [...entries].sort((a,b)=>a.start-b.start)){
     const k=dayKey(e.start);if(k!==cur){cur=k;md+=`\n## ${dayLabel(k,true)} ${k.slice(0,4)}\n\n`}
-    md+=`- **${fmtTime(e.start)}${e.dur?'–'+fmtTime(e.start+e.dur*6e4):''}**${e.dur?` _(${fmtDur(e.dur)})_`:''} — ${(e.text||'без описания').replace(/\n/g,'\n  ')}\n`;
+    md+=e.open?`- **${fmtTime(e.start)}–…** _(идёт)_ — ${(e.text||'без описания').replace(/\n/g,'\n  ')}\n`:`- **${fmtTime(e.start)}${e.dur?'–'+fmtTime(e.start+e.dur*6e4):''}**${e.dur?` _(${fmtDur(e.dur)})_`:''} — ${(e.text||'без описания').replace(/\n/g,'\n  ')}\n`;
+    if((e.tags||[]).length)md+=`  ${e.tags.map(tagById).filter(Boolean).map(t=>'#'+t.name.replace(/\s+/g,'_')).join(' ')}\n`;
     (e.att||[]).forEach(a=>md+=`  - 📎 ${a.name}\n`);
   }
   S=s;download(`life-recorder_${stamp()}.md`,md,'text/markdown');toast('Текстовый экспорт сохранён');
 }
 function normalize(e){
-  return {id:String(e.id||uid()),start:+e.start,dur:Math.max(0,Math.round(+e.dur||0)),mode:e.mode==='past'?'past':'start',text:String(e.text||''),
+  return {id:String(e.id||uid()),start:+e.start,dur:Math.max(0,Math.round(+e.dur||0)),mode:e.mode==='past'?'past':'start',open:!!e.open,text:String(e.text||''),
+    tags:Array.isArray(e.tags)?e.tags.map(String).slice(0,20):[],
     att:Array.isArray(e.att)?e.att.filter(a=>a&&typeof a.data==='string'&&a.data.startsWith('data:')).slice(0,5).map(a=>({id:a.id||uid(),name:String(a.name||'файл'),type:String(a.type||''),size:+a.size||0,data:a.data})):[],
     created:+e.created||Date.now(),updated:+e.updated||+e.created||Date.now()};
 }
@@ -914,6 +1082,9 @@ $('#importFile').onchange=async ev=>{
       [{v:'merge',t:'Дописать к текущим',cls:'pri',grow:true},{v:'replace',t:'Заменить',grow:true},{v:null,t:'Отмена',grow:true}]);
     if(!mode)return;
   }
+  if(data&&data.settings&&Array.isArray(data.settings.tags)){let nt=0;
+    data.settings.tags.forEach(t=>{if(t&&t.id&&t.name&&!tagById(String(t.id))){S.tags.push({id:String(t.id),name:String(t.name).slice(0,24),color:/^#[0-9a-f]{3,8}$/i.test(t.color)?t.color:nextTagColor()});nt++}});
+    if(nt)saveS()}
   let added=0,upd=0,skip=0;
   if(mode==='replace'){entries=inc;added=inc.length;await save(DB.clear());await save(DB.putMany(entries))}
   else{
@@ -935,10 +1106,11 @@ async function addDemo(){
     [2,13,0,60,'Обед с коллегами в новом кафе'],[2,18,30,45,'Пробежка 6 км по набережной 🏃'],[2,23,15,465,'Сон'],
     [1,8,10,25,'Завтрак'],[1,10,0,90,'Встреча с командой, планирование спринта'],[1,15,40,15,'Звонок маме'],[1,19,0,150,'Кино с друзьями'],
   ];
-  const list=raw.map(([dd,h,m,dur,text])=>({id:uid(),start:D(dd,h,m),dur,mode:'start',text,att:[],created:now,updated:now}));
+  const tagOf=t=>/Работа|Встреча|проект/i.test(t)?['work']:/Пробежка|зарядка/i.test(t)?['sport']:/Кино|Обед|Сон|Звонок/i.test(t)?['rest']:[];
+  const list=raw.map(([dd,h,m,dur,text])=>({id:uid(),start:D(dd,h,m),dur,mode:'start',text,tags:tagOf(text),att:[],created:now,updated:now}));
   list.push({id:uid(),start:Math.min(now-30*6e4,now),dur:20,mode:'past',text:'Утренний кофе ☕',att:[],created:now,updated:now});
-  list.push({id:uid(),start:now-40*6e4,dur:100,mode:'start',text:'Читаю книгу — сейчас идёт, кольцо заполняется по мере времени',att:[],created:now,updated:now});
-  list.push({id:uid(),start:now+3*36e5,dur:60,mode:'start',text:'Запланировано: тренировка',att:[],created:now,updated:now});
+  list.push({id:uid(),start:now-40*6e4,dur:0,open:true,mode:'start',text:'Читаю книгу — идёт до нажатия «Завершить», кольцо растёт со временем',tags:['rest'],att:[],created:now,updated:now});
+  list.push({id:uid(),start:now+3*36e5,dur:60,mode:'start',text:'Запланировано: тренировка',tags:['sport'],att:[],created:now,updated:now});
   entries.push(...list);render();scrollBottom(true);await save(DB.putMany(list));toast('Добавлены примеры записей');
 }
 
@@ -958,6 +1130,7 @@ document.addEventListener('keydown',e=>{
   if(stack.length||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
   if(k==='n'||k==='т'){e.preventDefault();openEditor()}
+  else if(k==='s'||k==='ы'){e.preventDefault();openEditor(null,{open:true})}
   else if(k==='c'||k==='с'){setCollapsedAll(!S.collapsed)}
   else if(k===','||k==='б'){openSettings()}
 });
@@ -968,7 +1141,7 @@ setInterval(()=>{
   const g=$('#ghostNode .t');if(g){const t=tParts(Date.now());g.innerHTML=t.hm+(t.ap?`<span class="ap">${t.ap}</span>`:'')}
   if(dayKey(Date.now())!==lastDay){lastDay=dayKey(Date.now());return render()}
   const now=Date.now();
-  entries.filter(e=>(e.dur&&e.start<=now+6e4&&e.start+e.dur*6e4>=now-6e4)||(e.start>now-6e4&&e.start<=now+6e4)).forEach(e=>refreshRow(e.id));
+  entries.filter(e=>e.open||(e.dur&&e.start<=now+6e4&&e.start+e.dur*6e4>=now-6e4)||(e.start>now-6e4&&e.start<=now+6e4)).forEach(e=>refreshRow(e.id));
 },20000);
 
 /* ================= init ================= */
