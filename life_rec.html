@@ -121,9 +121,12 @@ svg{display:block}
 .stop:hover{filter:brightness(1.1)}
 .stop:active{transform:scale(.94)}
 .card .stop{margin-left:auto}
-.startbtn{height:30px;padding:0 12px;border-radius:15px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:.8rem;font-weight:700;cursor:pointer;margin-left:auto;transition:all .2s}
+.startbtn{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;line-height:1;height:32px;padding:0 13px 0 11px;border-radius:16px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:.8rem;font-weight:700;cursor:pointer;margin-left:auto;transition:all .2s}
 .startbtn:hover{background:var(--accent);color:#fff}
 .startbtn+.kbd{margin-left:0}
+.ghost .card>svg{flex:none}
+.ghost .card .gtxt{flex:1;min-width:0;line-height:1.3}
+@media (max-width:420px){.ghost .card{gap:8px;padding:10px 10px 10px 12px}}
 .runbar{position:fixed;z-index:26;left:50%;bottom:calc(22px + var(--sab));transform:translate(-50%,30px);opacity:0;pointer-events:none;max-width:min(520px,calc(100vw - 110px));
   display:flex;align-items:center;gap:10px;height:50px;padding:0 7px 0 14px;border-radius:25px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:0 10px 30px rgba(0,0,0,.18);transition:all .35s var(--ease)}
 .runbar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
@@ -614,14 +617,14 @@ function rowHTML(e){
 function ghostHTML(){
   const t=tParts(Date.now());
   return `<div class="row ghost" data-act="new"><div class="rail"><div class="node" id="ghostNode"><span class="t">${t.hm}${t.ap?`<span class="ap">${t.ap}</span>`:''}</span></div></div>
-    <div class="body"><div class="body-in"><div class="card">${IC.plusS}<span>Нажмите, чтобы записать событие</span><button class="startbtn" data-act="start" title="Начать событие с отсчётом времени (S)">▶ Старт</button><span class="kbd">N</span></div></div></div></div>`;
+    <div class="body"><div class="body-in"><div class="card">${IC.plusS}<span class="gtxt">Записать событие</span><button class="startbtn" data-act="start" title="Начать событие с отсчётом времени (S)"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>Старт</button><span class="kbd">N</span></div></div></div></div>`;
 }
 function emptyHTML(){
   return `<div class="empty">
     <svg width="120" height="120" viewBox="0 0 120 120"><line x1="60" y1="0" x2="60" y2="120" stroke="var(--line-strong)" stroke-width="2"/>
     <circle cx="60" cy="34" r="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"/><circle cx="60" cy="34" r="22.5" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-dasharray="70 200" transform="rotate(-90 60 34)"/>
     <circle cx="60" cy="86" r="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2" stroke-dasharray="4 4"/></svg>
-    <h2>Ваша лента жизни пуста</h2><p>Добавляйте события по нажатию. Новые появляются внизу,<br>а цветная дуга вокруг кружка показывает продолжительность.</p>
+    <h2>Ваша лента жизни пуста</h2><p>Добавляйте события по нажатию. Новые появляются внизу, а цветная дуга вокруг кружка показывает продолжительность.</p>
     <button class="btn ghost" data-act="demo">Показать на примере</button></div>`;
 }
 function render(){
